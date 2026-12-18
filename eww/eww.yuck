@@ -1,4 +1,5 @@
-(defpoll time         :interval "30s" "date '+%b %d, %H:%M'")
+(defpoll clock_date   :interval "30s" "date '+%a %-d %b'")
+(defpoll clock_time   :interval "5s"  "date '+%H:%M'")
 (defpoll battery_text :interval "30s" `~/.config/eww/scripts/battery.sh`)
 (defpoll volume_text  :interval "2s"  `~/.config/eww/scripts/volume.sh`)
 (defpoll bri_pct      :interval "5s"  `~/.config/eww/scripts/brightness.sh`)
@@ -10,99 +11,134 @@
 (deflisten notification `~/.config/eww/scripts/notification.sh`)
 (deflisten workspaces :initial "[]" `~/.config/eww/scripts/workspaces.sh`)
 
-(defwidget power []
-    (eventbox :cursor "pointer"
-        (button :class "mod power"
-                :onclick "kill -USR1 $(cat /tmp/power-menu.pid 2>/dev/null) 2>/dev/null || setsid -f python3 ~/.config/eww/scripts/power-menu.py"
-            "󰣇")))
+(defwidget sep []
+    (box :class "sep" :valign "center"))
 
-(defwidget workspaces []
-    (box :class {"mod workspaces" + (workspaces != "" ? " has-data" : "") + (special_active != "" ? " has-special" : "")}
-         :orientation "h" :space-evenly false :spacing 0
-        (for ws in workspaces
-            (eventbox :cursor "pointer"
-                (button :class {
-                    "ws"
-                    + (ws.id < 0 ? " special" : "")
-                    + ((ws.id < 0
-                        ? (replace(ws.name, "^special:", "") == special_active)
-                        : ws.active) ? " active" : "")
-                  }
-                        :onclick {ws.id < 0
-                                  ? "hyprctl dispatch 'hl.dsp.workspace.toggle_special([[${replace(ws.name, '^special:', '')}]])'"
-                                  : "hyprctl dispatch 'hl.dsp.focus({ workspace = ${ws.id} })'"}
-                    {ws.id < 0 ? "•" : replace(ws.name, "^special:", "")})))))
+(defwidget icon [name ?size]
+    (image :class "icon" :valign "center"
+           :path "${EWW_CONFIG_DIR}/icons/${name}.svg"
+           :image-width {size ?: 15}
+           :image-height {size ?: 15}))
+
+(defwidget power []
+    (eventbox :cursor "pointer" :valign "center"
+        (button :class "power"
+                :onclick "~/.config/eww/scripts/popover.sh power-menu"
+            (icon :name "arch" :size 17))))
+
+(defwidget focused [monitor]
+    (box :orientation "h" :space-evenly false :spacing 10
+         :visible {(window_titles?.[monitor]?.app ?: "") != ""}
+        (sep)
+        (label :class "app" :text {window_titles?.[monitor]?.app ?: ""})
+        (label :class "title" :text {window_titles?.[monitor]?.title ?: ""} :limit-width 60)))
 
 (defwidget left [monitor]
-    (box :orientation "h" :space-evenly false :halign "start" :spacing 0
-        (power)
-        (label :class "mod window" :text {window_titles[monitor] ?: ""} :limit-width 80)))
+    (box :orientation "h" :space-evenly false :halign "start"
+        (box :class {"island left-island" + ((window_titles?.[monitor]?.app ?: "") == "" ? " solo" : "")}
+             :orientation "h" :space-evenly false :spacing 10
+            (power)
+            (focused :monitor monitor))))
+
+(defwidget workspaces []
+    (box :class {"island workspaces" + (workspaces != "" ? " has-data" : "") + (special_active != "" ? " has-special" : "")}
+         :orientation "h" :space-evenly false :spacing 0
+        (overlay
+            (box :class "ws-row" :orientation "h" :space-evenly false :spacing 0
+                (for ws in workspaces
+                    (eventbox :cursor "pointer" :valign "center"
+                        (button :class {"ws" + (ws.id < 0 ? " special" : "")}
+                                :onclick {ws.id < 0
+                                          ? "hyprctl dispatch 'hl.dsp.workspace.toggle_special([[${replace(ws.name, '^special:', '')}]])'"
+                                          : "hyprctl dispatch 'hl.dsp.focus({ workspace = ${ws.id} })'"}
+                            {ws.id < 0 ? "·" : replace(ws.name, "^special:", "")}))))
+            (box :class "ws-track" :orientation "h" :space-evenly false
+                (box :class "ws-indicator pos-${jq(workspaces, 'map(.current) | index(true) // -1')}"
+                     :halign "start" :valign "center"))
+            (box :class "ws-row" :orientation "h" :space-evenly false :spacing 0
+                (for ws in workspaces
+                    (label :class {"ws-label" + (ws.id < 0 ? " special" : "") + (ws.current ? " active" : "")}
+                           :text {ws.id < 0 ? "·" : replace(ws.name, "^special:", "")}))))))
 
 (defwidget center []
     (box :orientation "h" :space-evenly false :halign "center"
         (workspaces)))
 
 (defwidget tray []
-    (systray :class "mod tray"
+    (systray :class "tray"
              :orientation "h"
-             :spacing 12
+             :spacing 13
              :icon-size 16
              :prepend-new true))
 
 (defwidget overview []
-    (eventbox :cursor "pointer"
-        (button :class "mod overview"
+    (eventbox :cursor "pointer" :valign "center"
+        (button :class "icon-btn"
                 :onclick "setsid -f kitty --class hyprland-overview --title 'Window Overview' -o remember_window_size=no -o initial_window_width=100c -o initial_window_height=30c -o confirm_os_window_close=0 -e python3 ~/.config/eww/scripts/window-overview.py"
-            "󰕰")))
+            (icon :name "grid" :size 13))))
 
 (defwidget nightshift []
-    (eventbox :cursor "pointer"
-        (button :class {"mod nightshift " + nightshift}
+    (eventbox :cursor "pointer" :valign "center"
+        (button :class "icon-btn"
                 :onclick "pgrep -x hyprsunset && killall hyprsunset || setsid -f hyprsunset -t 4000"
-            {nightshift == "on" ? "󰽥" : "󰖨"})))
+            (icon :name {nightshift == "on" ? "night" : "sun"}))))
+
+(defwidget level [glyph text ?size]
+    (box :class "level" :orientation "h" :space-evenly false :spacing 6
+        (icon :name glyph :size {size ?: 14})
+        (label :visible {text != ""} :text text)))
 
 (defwidget volume []
-    (eventbox :class "mod volume"
-              :cursor "pointer"
-              :onclick "setsid -f pavucontrol"
+    (eventbox :cursor "pointer"
+              :onclick "~/.config/eww/scripts/popover.sh mixer-popover"
               :onrightclick "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
               :onscroll "[ '{}' = 'up' ] && wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 2%+ || wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"
-        (label :text volume_text)))
+        (level :glyph {matches(volume_text, "%") ? "vol" : "vol-mute"}
+               :text {matches(volume_text, "%") ? replace(volume_text, "^[^0-9]*", "") : ""})))
 
 (defwidget brightness []
-    (eventbox :class "mod brightness"
-              :cursor "pointer"
-              :onclick "kill -USR1 $(cat /tmp/brightness-slider.pid 2>/dev/null) 2>/dev/null || setsid -f python3 ~/.config/eww/scripts/brightness-slider.py"
+    (eventbox :cursor "pointer"
+              :onclick "~/.config/eww/scripts/popover.sh brightness-slider"
               :onscroll "~/.config/hypr/brightness.sh {} 2"
-        (label :text {bri_pct == "" ? "󰍹" : "󰍹 ${bri_pct}%"})))
+        (level :glyph "monitor" :text {bri_pct == "" ? "" : "${bri_pct}%"})))
 
 (defwidget battery []
-    (label :class "mod battery" :text battery_text))
+    (box :visible {battery_text != ""}
+        (level :glyph {matches(battery_text, "󰂄") ? "bolt" : (matches(battery_text, "󰚥") ? "plug" : "battery")}
+               :size {matches(battery_text, "󰁹") ? 17 : 13}
+               :text {replace(battery_text, "^[^0-9]*", "")})))
 
 (defwidget language []
-    (label :class "mod language" :text language))
+    (label :class "language" :text language))
 
 (defwidget clock []
-    (label :class "mod clock" :text time))
+    (box :orientation "h" :space-evenly false :spacing 7
+        (label :class "date" :text clock_date)
+        (label :class "time" :text clock_time)))
 
 (defwidget notif []
-    (eventbox :class "mod notification"
-              :cursor "pointer"
+    (eventbox :cursor "pointer" :valign "center"
               :onclick "swaync-client -t -sw"
               :onrightclick "swaync-client -d -sw"
-        (label :text notification)))
+        (box :class "icon-btn notification"
+            (icon :name {notification == "󰂚" ? "bell-dot" : (notification == "󰂛" ? "bell-off" : "bell")}))))
 
 (defwidget right []
-    (box :orientation "h" :space-evenly false :halign "end" :spacing 0
-        (tray)
-        (overview)
-        (nightshift)
-        (volume)
-        (brightness)
-        (battery)
-        (language)
-        (clock)
-        (notif)))
+    (box :orientation "h" :space-evenly false :halign "end"
+        (box :class "island right-island" :orientation "h" :space-evenly false :spacing 14
+            (tray)
+            (sep)
+            (overview)
+            (nightshift)
+            (sep)
+            (volume)
+            (brightness)
+            (battery)
+            (sep)
+            (language)
+            (sep)
+            (clock)
+            (notif))))
 
 (defwidget bar [monitor]
     (centerbox :orientation "h" :class "bar"
@@ -112,7 +148,7 @@
 
 (defwindow bar [monitor]
     :monitor 0
-    :geometry (geometry :x "0%" :y "0%" :width "100%" :height "24px" :anchor "top center")
+    :geometry (geometry :x "0%" :y "0%" :width "100%" :height "44px" :anchor "top center")
     :stacking "fg"
     :exclusive true
     :focusable false

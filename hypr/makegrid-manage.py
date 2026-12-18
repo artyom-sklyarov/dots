@@ -22,9 +22,9 @@ import time
 PLACEHOLDER_CLASS = "tile-placeholder"
 FILLER_CLASSES = {PLACEHOLDER_CLASS, "kitty"}
 PLACEHOLDER_CMD = f"kitty --class {PLACEHOLDER_CLASS} -o confirm_os_window_close=0"
-TOLERANCE = 0.2  # fraction of a cell a window may be off and still count as "in its cell"
+TOLERANCE = 0.2
 DEBOUNCE = 0.25
-FAILED_FIX_LIMIT = 3  # consecutive fixes that don't produce a clean grid before giving up
+FAILED_FIX_LIMIT = 3
 REBUILD = os.path.expanduser("~/.config/hypr/tile-workspace.sh")
 STATE_DIR = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "makegrid")
 
@@ -132,13 +132,13 @@ def placeholder_is_idle(pid):
                 fields = f.read().rsplit(")", 1)[1].split()
         except OSError:
             continue
-        if comm == "kitten":  # kitty's own helper
+        if comm == "kitten":
             continue
         if comm not in SHELLS:
-            return False  # kitty is running a program directly
+            return False
         pgrp, tpgid = int(fields[2]), int(fields[5])
         if tpgid > 0 and tpgid != pgrp:
-            return False  # something else has the terminal: a command is running
+            return False
     return True
 
 
@@ -211,7 +211,7 @@ class Grid:
 class Manager:
     def __init__(self, workspace, columns, rows):
         self.workspace, self.columns, self.rows = workspace, columns, rows
-        self.seen = set()  # addresses of real windows seen on earlier ticks
+        self.seen = set()
         self.failed_fixes = 0
         self.started = False
         self.too_broken = False
@@ -239,7 +239,7 @@ class Manager:
     def repair_columns(self, grid, active):
         """Rebuild only the broken columns, trimming or topping up placeholders."""
         broken = grid.broken_columns()
-        surplus = len(grid.idle) - (grid.cells - len(grid.real))  # >0 close, <0 spawn
+        surplus = len(grid.idle) - (grid.cells - len(grid.real))
         commands = []
 
         in_broken = [w for k in broken for w in grid.column(k)]
@@ -282,7 +282,7 @@ class Manager:
             for address in pools[k]:
                 if address not in spawned:
                     commands.append(f"movetoworkspacesilent {scratch},address:{address}")
-        for address in spare:  # shouldn't happen, but never leave spawned kitties lying around
+        for address in spare:
             if address in spawned:
                 to_close.add(address)
         for address in to_close:
@@ -430,7 +430,7 @@ class Manager:
 
     def safe_tick(self):
         if rebuild_running(self.workspace):
-            return  # the rebuild's own events will wake us again once it's done
+            return
         try:
             self.tick()
         except (subprocess.CalledProcessError, RuntimeError, KeyError, IndexError, json.JSONDecodeError) as e:

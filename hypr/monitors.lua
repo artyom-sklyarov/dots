@@ -1,9 +1,9 @@
 
 hl.monitor({
-    output = "eDP-1",
-    mode = "0x0@60.0",
+    output = "desc:Samsung Display Corp. ATNA60KA01-0",
+    mode = "3200x2000@60.0",
     position = "4700x3001",
-    scale = 1.0
+    scale = 1.6
 })
 hl.monitor({
     output = "DP-3",

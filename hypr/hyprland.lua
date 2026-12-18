@@ -16,7 +16,8 @@ local menu        = "vicinae toggle"
 
 local autostart = {
     "~/.config/eww/scripts/open-bars.sh",
-    "python3 ~/.config/eww/scripts/brightness-slider.py",
+    "python3 ~/.config/eww/scripts/brightness-slider.py --daemon",
+    "python3 ~/.config/eww/scripts/claude-tabs.py",
     "swaync",
     "hypridle",
     "hyprpolkitagent",
@@ -27,8 +28,7 @@ local autostart = {
     "nm-applet --indicator",
     "vicinae server",
     "hyprpm reload -n",
-    "~/.config/hypr/mpvpaper-watch.sh",
-    "~/.config/hypr/mpvpaper-pauser.sh",
+    "hyprpaper",
 }
 
 hl.on("hyprland.start", function()
@@ -53,7 +53,7 @@ hl.env("HYPRCURSOR_THEME", "Adwaita")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 hl.env("QT_QPA_PLATFORMTHEME", "kde")
-hl.env("GTK_THEME", "adw-gtk3-dark")
+hl.env("GTK_THEME", "MacTahoe-Dark")
 
 
 
@@ -131,7 +131,7 @@ hl.config({
     },
 
     debug = {
-        disable_logs       = false,
+        disable_logs       = true,
         enable_stdout_logs = true,
     },
 })
@@ -204,7 +204,7 @@ hl.bind(mainMod .. " + M", hl.dsp.submap("movewindow"))
 hl.define_submap("movewindow", "reset", function()
     hl.bind("1", hl.dsp.window.move({ monitor = "DP-3" }))
     hl.bind("2", hl.dsp.window.move({ monitor = "DP-1" }))
-    hl.bind("3", hl.dsp.window.move({ monitor = "eDP-1" }))
+    hl.bind("3", hl.dsp.window.move({ monitor = "desc:Samsung Display Corp. ATNA60KA01-0" }))
     hl.bind("escape", hl.dsp.submap("reset"))
 end)
 
@@ -212,7 +212,7 @@ hl.bind(mainMod .. " + SHIFT + M", hl.dsp.submap("moveworkspace"))
 hl.define_submap("moveworkspace", "reset", function()
     hl.bind("1", hl.dsp.workspace.move({ monitor = "DP-3" }))
     hl.bind("2", hl.dsp.workspace.move({ monitor = "DP-1" }))
-    hl.bind("3", hl.dsp.workspace.move({ monitor = "eDP-1" }))
+    hl.bind("3", hl.dsp.workspace.move({ monitor = "desc:Samsung Display Corp. ATNA60KA01-0" }))
     hl.bind("escape", hl.dsp.submap("reset"))
 end)
 
@@ -237,7 +237,7 @@ for direction, keys in pairs(focusKeys) do
 end
 
 for i = 1, 10 do
-    local key = i % 10 -- 10 maps to key 0
+    local key = i % 10
     hl.bind(mainMod .. " + " .. key,         hl.dsp.focus({ workspace = i, on_current_monitor = true }))
     hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i, follow = false }))
 end
@@ -331,8 +331,16 @@ hl.window_rule({
 
 hl.window_rule({
     name    = "transparent-utilities",
-    match   = { class = [[^(org\.kde\.dolphin|com\.saivert\.pwvucontrol|pavucontrol|blueman-manager|nm-connection-editor|nm-applet)$]] },
+    match   = { class = [[^(org\.kde\.dolphin|com\.saivert\.pwvucontrol|org\.pulseaudio\.pavucontrol|pavucontrol|blueman-manager|nm-connection-editor|nm-applet)$]] },
     opacity = "0.8",
+})
+
+hl.window_rule({
+    name  = "mixer-popover",
+    match = { class = [[^(org\.pulseaudio\.pavucontrol|pavucontrol|com\.saivert\.pwvucontrol)$]] },
+    float = true,
+    size  = "600 640",
+    move  = "monitor_w-610 54",
 })
 
 hl.window_rule({
@@ -345,6 +353,7 @@ hl.window_rule({
 
 hl.layer_rule({ name = "vicinae-blur", match = { namespace = "vicinae" }, blur = true, ignore_alpha = 0.5 })
 hl.layer_rule({ name = "eww-bar-blur", match = { namespace = "eww-bar" }, blur = true, ignore_alpha = 0.3 })
+hl.layer_rule({ name = "claude-tabs-blur", match = { namespace = "claude-tabs" }, blur = true, ignore_alpha = 0.3 })
 
 
 
@@ -390,8 +399,49 @@ if hl.plugin.hyprglass then
         specular_strength    = 0.0,
     })
 
-    hg.layer("eww-bar", { preset = "bar", mask_threshold = 0.001 })
-    hg.layer("swaync-control-center")
-    hg.layer("swaync-notification-window")
+    hg.preset("island", {
+        blur_strength        = 4.5,
+        blur_iterations      = 5,
+        tint_color           = 0x00000000,
+        brightness           = 1.05,
+        contrast             = 1.05,
+        saturation           = 1.55,
+        vibrancy             = 0.45,
+        adaptive_dim         = 0.1,
+        adaptive_boost       = 0.0,
+        refraction_strength  = 0.5,
+        chromatic_aberration = 0.15,
+        fresnel_strength     = 0.35,
+        specular_strength    = 0.25,
+        edge_thickness_px    = 6,
+        lens_distortion      = 0.0,
+        bevel_strength       = 0.6,
+        bevel_size           = 1.2,
+    })
+
+    hg.layer("eww-bar", { preset = "island", mask_mode = "contour", mask_threshold = 0.02, mask_feather = 0.04 })
+    hg.layer("claude-tabs", { preset = "bar", mask_threshold = 0.001 })
+    hg.preset("panel", {
+        blur_strength        = 5.0,
+        blur_iterations      = 5,
+        tint_color           = 0x00000038,
+        brightness           = 1.0,
+        contrast             = 1.05,
+        saturation           = 1.5,
+        vibrancy             = 0.4,
+        adaptive_dim         = 0.45,
+        adaptive_boost       = 0.0,
+        refraction_strength  = 0.5,
+        chromatic_aberration = 0.15,
+        fresnel_strength     = 0.35,
+        specular_strength    = 0.25,
+        edge_thickness_px    = 6,
+        lens_distortion      = 0.0,
+        bevel_strength       = 0.6,
+        bevel_size           = 1.2,
+    })
+    hg.layer("swaync-control-center", { preset = "panel", mask_mode = "contour", mask_threshold = 0.02, mask_feather = 0.04 })
+    hg.layer("swaync-notification-window", { preset = "panel", mask_mode = "contour", mask_threshold = 0.02, mask_feather = 0.04 })
+    hg.layer("glass-popover", { preset = "panel", mask_mode = "contour", mask_threshold = 0.02, mask_feather = 0.04 })
     hg.layer("vicinae")
 end

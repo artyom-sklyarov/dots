@@ -142,7 +142,7 @@ dispatch() {
         closewindow) lua="hl.dsp.window.close({ window = $(lua_str "$2") })" ;;
         focuswindow) lua="hl.dsp.focus({ window = $(lua_str "$2") })" ;;
         layoutmsg)   lua="hl.dsp.layout($(lua_str "$2"))" ;;
-        movetoworkspacesilent)  # "WORKSPACE,WINDOW"
+        movetoworkspacesilent)
             workspace=${2%%,*}
             [[ "$workspace" =~ ^-?[0-9]+$ ]] || workspace=$(lua_str "$workspace")
             lua="hl.dsp.window.move({ window = $(lua_str "${2#*,}"), workspace = $workspace, follow = false })"

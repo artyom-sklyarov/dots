@@ -1,7 +1,9 @@
 #!/bin/sh
 
-mon_count=$(hyprctl monitors -j 2>/dev/null | jq 'length' 2>/dev/null)
-if [ -n "$mon_count" ] && [ "$mon_count" -gt 1 ]; then
+mons=$(hyprctl monitors -j 2>/dev/null)
+mon_count=$(printf '%s' "$mons" | jq 'length' 2>/dev/null)
+laptop_on=$(printf '%s' "$mons" | jq 'any(.[]; .name | startswith("eDP"))' 2>/dev/null)
+if [ -n "$mon_count" ] && { [ "$mon_count" -gt 1 ] || [ "$laptop_on" = "false" ]; }; then
     echo ""
     exit 0
 fi

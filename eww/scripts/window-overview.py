@@ -162,6 +162,15 @@ def hyprctl(cmd):
     return json.loads(r.stdout) if r.stdout.strip() else []
 
 
+def ws_id(ws):
+    """Workspace id. Hyprland 0.57 dropped "id" on special workspaces, so give
+    those a stable negative one derived from the name."""
+    i = ws.get("id")
+    if isinstance(i, int):
+        return i
+    return -(sum(map(ord, ws.get("name", ""))) % 100000) - 1
+
+
 def get_window_data():
     clients = hyprctl("clients")
     workspaces = hyprctl("workspaces")
@@ -171,21 +180,21 @@ def get_window_data():
     ws_monitor = {}
     for m in monitors:
         if "activeWorkspace" in m:
-            ws_monitor[m["activeWorkspace"]["id"]] = m["name"]
+            ws_monitor[ws_id(m["activeWorkspace"])] = m["name"]
     for ws in workspaces:
-        if ws["id"] not in ws_monitor and ws.get("monitorID", -1) >= 0:
-            ws_monitor[ws["id"]] = mon_map.get(ws.get("monitorID", -1), "?")
+        if ws_id(ws) not in ws_monitor and ws.get("monitorID", -1) >= 0:
+            ws_monitor[ws_id(ws)] = mon_map.get(ws.get("monitorID", -1), "?")
 
     ws_clients = {}
     for c in clients:
-        wid = c["workspace"]["id"]
+        wid = ws_id(c["workspace"])
         wname = c["workspace"]["name"]
         if wid not in ws_clients:
             ws_clients[wid] = {"name": wname, "clients": []}
         ws_clients[wid]["clients"].append(c)
     for ws in workspaces:
-        if ws["id"] not in ws_clients:
-            ws_clients[ws["id"]] = {"name": ws["name"], "clients": []}
+        if ws_id(ws) not in ws_clients:
+            ws_clients[ws_id(ws)] = {"name": ws["name"], "clients": []}
 
     regular = sorted([(k, v) for k, v in ws_clients.items() if k > 0], key=lambda x: x[0])
     special = sorted([(k, v) for k, v in ws_clients.items() if k <= 0], key=lambda x: x[0])
@@ -368,7 +377,7 @@ def main(stdscr):
         except curses.error:
             pass
 
-        content_h = h - 3  # title + total + help
+        content_h = h - 3
         if content_h < 1:
             stdscr.refresh()
             stdscr.getch()

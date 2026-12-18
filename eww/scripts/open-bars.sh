@@ -2,6 +2,8 @@
 
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/eww"
 
+export GTK_THEME=adw-gtk3-dark
+
 eww_cmd() {
     eww -c "$CONFIG_DIR" "$@"
 }

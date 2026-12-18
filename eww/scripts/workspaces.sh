@@ -7,9 +7,13 @@ emit() {
     mon=$(hyprctl monitors -j) || return 1
     jq -cn --argjson ws "$ws" --argjson mon "$mon" '
         [$mon[].activeWorkspace.id] as $vis
-        | $ws | map(.id //= -99) | sort_by(.id)   # 0.57 dropped "id" on special workspaces
+        | [$mon[].specialWorkspace.name // "" | select(. != "")] as $open
+        | $ws | map(.id //= -99) | sort_by(.id)
         | map({id, name, monitor, windows,
-               active: (.id as $i | any($vis[]; . == $i))})'
+               active: (.id as $i | any($vis[]; . == $i))})
+        | (([.[].name] | map(. as $n | any($open[]; . == $n)) | index(true))
+           // ([.[].active] | index(true)) // -1) as $cur
+        | to_entries | map(.value + {current: (.key == $cur)})'
 }
 
 last=

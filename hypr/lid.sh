@@ -1,7 +1,7 @@
 #!/bin/bash
 
 set -u
-MONITOR="eDP-1"
+MONITOR=$(hyprctl -j monitors all 2>/dev/null | jq -r '[.[] | select(.name | startswith("eDP"))][0].name // "eDP-1"')
 STATE=/tmp/lid-disabled-edp1
 
 other_active_count() {

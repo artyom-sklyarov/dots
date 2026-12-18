@@ -1,65 +1,31 @@
 #!/usr/bin/env bash
 
 KB="${KB:-at-translated-set-2-keyboard}"
-INTERVAL="${LANGUAGE_POLL_INTERVAL:-1}"
+SOCK="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
+last=""
 
-declare -A layouts=()
-last_label=""
-
-label_for_layout() {
-    local layout="$1"
-
-    case "$layout" in
+label_for() {
+    case "$1" in
         *English*) echo "EN" ;;
         *Russian*) echo "RU" ;;
         "") return 1 ;;
-        *) echo "${layout:0:2}" | tr '[:lower:]' '[:upper:]' ;;
+        *) printf '%s\n' "${1:0:2}" | tr '[:lower:]' '[:upper:]' ;;
     esac
 }
 
-read_snapshot() {
-    hyprctl devices -j 2>/dev/null \
-        | jq -r '.keyboards[] | [.name, .active_keymap] | @tsv' 2>/dev/null
-}
-
-emit_label() {
-    local label="$1"
-
-    [ -n "$label" ] || return
-    [ "$label" != "$last_label" ] || return
-
+emit() {
+    local label
+    label=$(label_for "$1") || return
+    [ "$label" != "$last" ] || return
     printf '%s\n' "$label"
-    last_label="$label"
+    last=$label
 }
 
-process_snapshot() {
-    local snapshot="$1"
-    local name layout first_layout preferred_layout changed_layout label
-    local -A next=()
+emit "$(hyprctl devices -j 2>/dev/null \
+    | jq -r --arg kb "$KB" '.keyboards | (map(select(.name == $kb)) + .)[0].active_keymap // empty')"
 
-    while IFS=$'\t' read -r name layout; do
-        [ -n "$name" ] || continue
-
-        next["$name"]="$layout"
-        [ -n "$first_layout" ] || first_layout="$layout"
-        [ "$name" != "$KB" ] || preferred_layout="$layout"
-
-        if [ -n "${layouts[$name]+set}" ] && [ "${layouts[$name]}" != "$layout" ]; then
-            changed_layout="$layout"
-        fi
-    done <<< "$snapshot"
-
-    layouts=()
-    for name in "${!next[@]}"; do
-        layouts["$name"]="${next[$name]}"
-    done
-
-    label=$(label_for_layout "${changed_layout:-${preferred_layout:-$first_layout}}") || return
-    emit_label "$label"
-}
-
-while :; do
-    snapshot=$(read_snapshot)
-    [ -z "$snapshot" ] || process_snapshot "$snapshot"
-    sleep "$INTERVAL"
-done
+while IFS= read -r event; do
+    case $event in
+        "activelayout>>"*) emit "${event#*,}" ;;
+    esac
+done < <(socat -u "UNIX-CONNECT:$SOCK" - 2>/dev/null)
