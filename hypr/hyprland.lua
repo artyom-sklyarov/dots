@@ -17,6 +17,8 @@ local menu        = "vicinae toggle"
 local autostart = {
     "~/.config/eww/scripts/open-bars.sh",
     "python3 ~/.config/eww/scripts/brightness-slider.py --daemon",
+    "LIBREPODS_TRAY_CLICK_CMD='~/.config/eww/scripts/popover.sh airpods-card' librepods --start-minimized",
+    "python3 ~/.config/eww/scripts/airpods-card.py --daemon",
     "python3 ~/.config/eww/scripts/claude-tabs.py",
     "swaync",
     "hypridle",

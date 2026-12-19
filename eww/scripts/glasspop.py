@@ -33,7 +33,7 @@ from gi.repository import GtkLayerShell as LayerShell
 NAMESPACE = "glass-popover"
 GAP = 6
 EDGE = 10
-POPOVERS = ("power-menu", "brightness-slider", "mixer-popover")
+POPOVERS = ("power-menu", "brightness-slider", "mixer-popover", "airpods-card")
 
 CSS = b"""
 * {

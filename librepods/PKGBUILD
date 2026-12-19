@@ -1,0 +1,41 @@
+pkgname=librepods-intern
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='AirPods features on Linux: LibrePods linux/rust with PRs 888, 841, 877 and local fixes'
+arch=('x86_64')
+url='https://github.com/librepods-org/librepods'
+license=('AGPL-3.0-only')
+depends=('bluez' 'bluez-utils' 'dbus' 'ffmpeg' 'gcc-libs' 'glibc' 'libpulse')
+makedepends=('cargo' 'clang' 'git')
+provides=('librepods')
+conflicts=('librepods' 'librepods-git' 'librepods-rust-git' 'librepods-rust-bin')
+options=('!lto')
+_commit=672e65ad36eebf21ff1c1a508066f9197ee56d17
+source=("librepods::git+https://github.com/librepods-org/librepods.git#commit=${_commit}"
+        'librepods-intern.patch')
+sha256sums=('SKIP'
+            '05e4d846e57b93f793526c8f0077e34e2cc28ef40f05f51bca51296ae9508251')
+
+prepare() {
+  cd librepods
+  git apply "${srcdir}/librepods-intern.patch"
+  cd linux-rust
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd librepods/linux-rust
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo build --frozen --release
+}
+
+package() {
+  cd librepods/linux-rust
+  install -Dm755 target/release/librepods "${pkgdir}/usr/bin/librepods"
+  install -Dm644 assets/me.kavishdevar.librepods.desktop \
+    "${pkgdir}/usr/share/applications/me.kavishdevar.librepods.desktop"
+  install -Dm644 assets/icon.png \
+    "${pkgdir}/usr/share/icons/hicolor/256x256/apps/me.kavishdevar.librepods.png"
+}

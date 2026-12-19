@@ -1,0 +1,5 @@
+src/
+pkg/
+librepods/
+*.pkg.tar.*
+*.log
