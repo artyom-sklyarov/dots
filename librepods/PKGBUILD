@@ -11,13 +11,13 @@ provides=('librepods')
 conflicts=('librepods' 'librepods-git' 'librepods-rust-git' 'librepods-rust-bin')
 options=('!lto')
 _commit=672e65ad36eebf21ff1c1a508066f9197ee56d17
-source=("librepods::git+https://github.com/librepods-org/librepods.git#commit=${_commit}"
+source=("librepods-${_commit}.tar.gz::https://github.com/librepods-org/librepods/archive/${_commit}.tar.gz"
         'librepods-intern.patch')
-sha256sums=('SKIP'
+sha256sums=('50fa07e2a20f2f42673d588cdaeddee346a7b2541501708cced3d0950361d273'
             '05e4d846e57b93f793526c8f0077e34e2cc28ef40f05f51bca51296ae9508251')
 
 prepare() {
-  cd librepods
+  cd "librepods-${_commit}"
   git apply "${srcdir}/librepods-intern.patch"
   cd linux-rust
   export RUSTUP_TOOLCHAIN=stable
@@ -25,14 +25,14 @@ prepare() {
 }
 
 build() {
-  cd librepods/linux-rust
+  cd "librepods-${_commit}/linux-rust"
   export RUSTUP_TOOLCHAIN=stable
   export CARGO_TARGET_DIR=target
   cargo build --frozen --release
 }
 
 package() {
-  cd librepods/linux-rust
+  cd "librepods-${_commit}/linux-rust"
   install -Dm755 target/release/librepods "${pkgdir}/usr/bin/librepods"
   install -Dm644 assets/me.kavishdevar.librepods.desktop \
     "${pkgdir}/usr/share/applications/me.kavishdevar.librepods.desktop"

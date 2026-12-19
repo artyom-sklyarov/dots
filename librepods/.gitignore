@@ -3,3 +3,4 @@ pkg/
 librepods/
 *.pkg.tar.*
 *.log
+*.tar.gz
